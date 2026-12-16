@@ -66,7 +66,11 @@ test('private workspaces use HTTP noindex and remain crawlable to see that direc
   const here=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const vercel=JSON.parse(fs.readFileSync(path.join(here,'vercel.json'),'utf8'));
   const protectedRoutes=vercel.headers.filter(rule=>rule.headers.some(item=>item.key==='X-Robots-Tag'&&item.value.includes('noindex')));
-  assert.ok(protectedRoutes.some(rule=>rule.source.includes('admin')&&rule.source.includes('settings')&&rule.source.includes('auth')),'private routes missing HTTP noindex');
+  for (const route of ["/auth","/reset-password","/change-email","/resume-builder","/applications","/settings","/profiles","/analytics","/copilot","/intelligence","/notifications","/sponsored","/sponsor","/counselor","/counselor-invites","/account","/quality","/admin"]) {
+    assert.ok(protectedRoutes.some(rule=>rule.source===route),'private route missing HTTP noindex: '+route);
+    assert.ok(protectedRoutes.some(rule=>rule.source===route+'/:path*'),'private subpaths missing HTTP noindex: '+route);
+    assert.ok(vercel.rewrites.some(rule=>rule.source===route&&rule.destination==='/index.html'),'private route missing SPA rewrite: '+route);
+  }
   const robots=fs.readFileSync(path.join(here,'public/robots.txt'),'utf8');
   assert.doesNotMatch(robots,/^Disallow:\s*\/(?:admin|auth|settings)/m,'robots block hides noindex from crawlers');
   assert.match(robots,/^Sitemap:\s+https:\/\/scholarportal\.site\/sitemap\.xml/m);
